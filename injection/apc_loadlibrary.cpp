@@ -1,12 +1,12 @@
 #include "..\common\bkaes_sample.h"
 
 // A queued APC is only the staging step. Under full instrumentation the child
-// can spend several seconds in loader setup; a fixed 1.5-second wait used to
-// free the remote path and terminate it before the DLL image load completed.
+// can spend several seconds in loader setup and child-hook publication. Keep
+// the child alive long enough to observe actual DLL loading before cleanup.
 static bool WaitForChildPlugin(DWORD pid, HANDLE process,
                                const wchar_t *moduleName) {
   const ULONGLONG started = GetTickCount64();
-  while (GetTickCount64() - started < 12000) {
+  while (GetTickCount64() - started < 30000) {
     if (WaitForSingleObject(process, 0) == WAIT_OBJECT_0)
       return false;
     HANDLE snapshot =
@@ -42,7 +42,8 @@ int RunRemoteApcLoadLibrary() {
   DWORD queued = 0;
 
   if (loadLibraryW == nullptr ||
-      !BkaesLaunchSelfChild(&child, CREATE_SUSPENDED | CREATE_NO_WINDOW)) {
+      !BkaesLaunchSelfChild(&child, CREATE_SUSPENDED | CREATE_NO_WINDOW,
+                            true)) {
     return 1;
   }
 

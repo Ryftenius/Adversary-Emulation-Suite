@@ -72,7 +72,7 @@ std::vector<wchar_t> BkaesMutableCommandLine(const std::wstring& commandLine)
     return buffer;
 }
 
-bool BkaesLaunchSelfChild(PROCESS_INFORMATION* pi, DWORD creationFlags)
+bool BkaesLaunchSelfChild(PROCESS_INFORMATION *pi, DWORD creationFlags, bool alertable)
 {
     STARTUPINFOW si;
     std::wstring self = BkaesSelfPath();
@@ -86,7 +86,8 @@ bool BkaesLaunchSelfChild(PROCESS_INFORMATION* pi, DWORD creationFlags)
     ZeroMemory(&si, sizeof(si));
     ZeroMemory(pi, sizeof(*pi));
     si.cb = sizeof(si);
-    if (FAILED(StringCchPrintfW(cmd, ARRAYSIZE(cmd), L"\"%ls\" --child-sleep", self.c_str())))
+    const wchar_t *childMode = alertable ? L"--child-alertable" : L"--child-sleep";
+    if (FAILED(StringCchPrintfW(cmd, ARRAYSIZE(cmd), L"\"%ls\" %ls", self.c_str(), childMode)))
     {
         SetLastError(ERROR_INSUFFICIENT_BUFFER);
         return false;
@@ -97,6 +98,17 @@ bool BkaesLaunchSelfChild(PROCESS_INFORMATION* pi, DWORD creationFlags)
 
 int BkaesMaybeRunChildMode(int argc, wchar_t** argv)
 {
+    if (argc >= 2 && _wcsicmp(argv[1], L"--child-alertable") == 0)
+    {
+        const ULONGLONG deadline = GetTickCount64() + 40000;
+        ULONGLONG now;
+        while ((now = GetTickCount64()) < deadline)
+        {
+            const ULONGLONG remaining = deadline - now;
+            SleepEx((DWORD)remaining, TRUE);
+        }
+        return 0;
+    }
     if (argc >= 2 && _wcsicmp(argv[1], L"--child-sleep") == 0)
     {
         Sleep(15000);
