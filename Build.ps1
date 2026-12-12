@@ -396,6 +396,7 @@ $objDir = Join-Path $baseObjDir ($selectedCategories -join "_")
 $sampleBuilds = @(
     @{ Category = "syscall"; Name = "bb_det_direct_syscall_handle"; Define = "BKAES_SAMPLE_DIRECT_SYSCALL_HANDLE" },
     @{ Category = "syscall"; Name = "bb_det_direct_syscall_stack_tf"; Define = "BKAES_SAMPLE_DIRECT_SYSCALL_STACK_TF" },
+    @{ Category = "injection"; Name = "bb_det_indirect_syscall_injection_chain"; Define = "BKAES_SAMPLE_INDIRECT_SYSCALL_INJECTION_CHAIN" },
     @{ Category = "syscall"; Name = "bb_det_nt_stub_integrity_check"; Define = "BKAES_SAMPLE_NT_STUB_INTEGRITY_CHECK" },
     @{ Category = "syscall"; Name = "bb_det_anti_debug_vm_queries"; Define = "BKAES_SAMPLE_ANTI_DEBUG_VM_QUERIES" },
     @{ Category = "syscall"; Name = "bb_fuzz_ntapi_queries"; Define = "BKAES_SAMPLE_FUZZ_NTAPI_QUERIES" },
@@ -409,6 +410,10 @@ $sampleBuilds = @(
     @{ Category = "injection"; Name = "bb_det_wow64_injection_chain"; Define = "BKAES_SAMPLE_WOW64_INJECTION_CHAIN" },
     @{ Category = "injection"; Name = "bb_det_evasion_injection_chain"; Define = "BKAES_SAMPLE_EVASION_INJECTION_CHAIN" },
     @{ Category = "injection"; Name = "bb_det_loadlibrary_module_notify"; Define = "BKAES_SAMPLE_LOADLIBRARY_MODULE_NOTIFY" },
+    @{ Category = "injection"; Name = "bb_ok_wnf_update_control"; Define = "BKAES_SAMPLE_WNF_UPDATE_CONTROL" },
+    @{ Category = "injection"; Name = "bb_det_wnf_remote_callback"; Define = "BKAES_SAMPLE_WNF_REMOTE_CALLBACK" },
+    @{ Category = "injection"; Name = "bb_ok_gui_callback_image_control"; Define = "BKAES_SAMPLE_GUI_CALLBACK_IMAGE_CONTROL" },
+    @{ Category = "injection"; Name = "bb_det_gui_callback_private_exec"; Define = "BKAES_SAMPLE_GUI_CALLBACK_PRIVATE_EXEC" },
     @{ Category = "injection"; Name = "bb_det_setwindows_hookex"; Define = "BKAES_SAMPLE_SETWINDOWS_HOOKEX" },
     @{ Category = "injection"; Name = "bb_det_setwinevent_hook"; Define = "BKAES_SAMPLE_SETWINEVENT_HOOK" },
     @{ Category = "injection"; Name = "bb_ok_gui_hook_target"; Define = "BKAES_SAMPLE_GUI_HOOK_TARGET" },

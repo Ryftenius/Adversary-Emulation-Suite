@@ -1,10 +1,21 @@
 #include "bkaes_sample.h"
 
+#if defined(BKAES_SAMPLE_TARGET_EXCEPTION)
+#include <werapi.h>
+#pragma comment(lib, "wer.lib")
+#endif
+
 int wmain(int argc, wchar_t **argv) {
   int child = BkaesMaybeRunChildMode(argc, argv);
   if (child != INT_MIN) {
     return child;
   }
+
+#if defined(BKAES_SAMPLE_WNF_REMOTE_CALLBACK) ||                               \
+    defined(BKAES_SAMPLE_WNF_UPDATE_CONTROL)
+  if (argc == 3 && wcscmp(argv[1], L"--wnf-child") == 0)
+    return RunWnfRemoteCallbackChild(argv[2]);
+#endif
 
 #if defined(BKAES_SAMPLE_DIRECT_SYSCALL_HANDLE)
   return RunDirectSyscallHandle();
@@ -28,6 +39,16 @@ int wmain(int argc, wchar_t **argv) {
   return RunContextHijackTf();
 #elif defined(BKAES_SAMPLE_LOADLIBRARY_REMOTE_THREAD)
   return RunLoadLibraryRemoteThread();
+#elif defined(BKAES_SAMPLE_INDIRECT_SYSCALL_INJECTION_CHAIN)
+  return RunIndirectSyscallInjectionChain();
+#elif defined(BKAES_SAMPLE_WNF_REMOTE_CALLBACK)
+  return RunWnfRemoteCallback(true);
+#elif defined(BKAES_SAMPLE_WNF_UPDATE_CONTROL)
+  return RunWnfRemoteCallback(false);
+#elif defined(BKAES_SAMPLE_GUI_CALLBACK_PRIVATE_EXEC)
+  return RunGuiCallbackPrivateExec();
+#elif defined(BKAES_SAMPLE_GUI_CALLBACK_IMAGE_CONTROL)
+  return RunGuiCallbackImageControl();
 #elif defined(BKAES_SAMPLE_SETWINDOWS_HOOKEX)
   return RunSetWindowsHookEx(argc, argv);
 #elif defined(BKAES_SAMPLE_SETWINEVENT_HOOK)
@@ -91,7 +112,13 @@ int wmain(int argc, wchar_t **argv) {
   BkaesSettleTelemetry(1000);
   return 37;
 #elif defined(BKAES_SAMPLE_TARGET_EXCEPTION)
-  RaiseException(0xE0424B42, 0, 0, nullptr);
+  // Queue the unhandled fault so an interactive WER dialog cannot outlive the
+  // capture.
+  SetErrorMode(GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+  if (FAILED(WerSetFlags(WER_FAULT_REPORTING_FLAG_QUEUE |
+                         WER_FAULT_REPORTING_FLAG_NOHEAP)))
+    return 2;
+  RaiseException(0xE0424B42, EXCEPTION_NONCONTINUABLE, 0, nullptr);
   return 1;
 #elif defined(BKAES_SAMPLE_FUZZ_NTAPI_QUERIES)
   return RunFuzzNtapiQueries();
