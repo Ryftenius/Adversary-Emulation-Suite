@@ -8,8 +8,6 @@ int RunBeaconLoopbackPattern()
         return 1;
     }
 
-    BkaesResolveProbeDomain(L"bkaes-beacon-7f3b2c9d1a.invalid");
-
     for (int i = 0; i < 8; ++i)
     {
         BkaesTryConnectLoopback(443);

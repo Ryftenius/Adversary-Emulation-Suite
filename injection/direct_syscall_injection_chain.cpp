@@ -102,7 +102,16 @@ int RunDirectSyscallInjectionChain() {
   SIZE_T regionSize = 0x1000;
   SIZE_T written = 0;
   ULONG oldProtect = 0;
-  BYTE stub[] = {0xB8, 0x57, 0x00, 0x07, 0x80, 0xC3};
+  // Keep the created thread alive long enough for the kernel thread-notify
+  // worker to inspect its start region. The earlier immediate-return payload
+  // could exit before a start-address query, making the case nondeterministic.
+  // x64: NtDelayExecution(FALSE, &minusFiveSeconds), then return a marker.
+  BYTE stub[] = {0x31, 0xC9, 0x48, 0x8D, 0x15, 0x10, 0x00, 0x00, 0x00,
+                 0x4C, 0x8B, 0xD1, 0xB8, 0x00, 0x00, 0x00, 0x00, 0x0F,
+                 0x05, 0xB8, 0x57, 0x00, 0x07, 0x80, 0xC3, 0x00, 0x00,
+                 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  const int64_t delayInterval = -50000000LL;
+  DWORD delaySsn = 0;
   NTSTATUS status = (NTSTATUS)0xC0000001;
   OBJECT_ATTRIBUTES oa;
   BkaesClientId cid;
@@ -111,6 +120,14 @@ int RunDirectSyscallInjectionChain() {
     BkaesPrint("[FAIL] ntdll unavailable\n");
     return 1;
   }
+
+  void *delayExport = (void *)GetProcAddress(ntdll, "NtDelayExecution");
+  if (delayExport == nullptr || !BkaesExtractSsn(delayExport, &delaySsn)) {
+    BkaesPrint("[FAIL] NtDelayExecution SSN extraction failed\n");
+    return 1;
+  }
+  memcpy(stub + 13, &delaySsn, sizeof(delaySsn));
+  memcpy(stub + 25, &delayInterval, sizeof(delayInterval));
 
   for (auto &api : apis) {
     api.ExportAddress = (void *)GetProcAddress(ntdll, api.Name);
@@ -166,14 +183,20 @@ int RunDirectSyscallInjectionChain() {
         0, nullptr);
   }
 
+  bool observedDelay = false;
   if (thread != nullptr) {
-    WaitForSingleObject(thread, 2000);
+    ULONGLONG waitStarted = GetTickCount64();
+    DWORD waitResult = WaitForSingleObject(thread, 8000);
+    observedDelay =
+        waitResult == WAIT_OBJECT_0 && GetTickCount64() - waitStarted >= 4000;
     CloseHandle(thread);
   }
 
-  BkaesPrint("[OK] direct syscall injection chain targetPid=%lu remote=%p "
-             "status=0x%08X\n",
-             child.dwProcessId, remote, (unsigned)status);
+  BkaesPrint(
+      "%s direct syscall injection chain targetPid=%lu remote=%p "
+      "status=0x%08X delayObserved=%u\n",
+      (status >= 0 && thread != nullptr && observedDelay) ? "[OK]" : "[FAIL]",
+      child.dwProcessId, remote, (unsigned)status, observedDelay ? 1u : 0u);
   BkaesSettleTelemetry(3500);
   if (remote != nullptr && process != nullptr) {
     VirtualFreeEx(process, remote, 0, MEM_RELEASE);
@@ -185,6 +208,6 @@ int RunDirectSyscallInjectionChain() {
   for (auto &api : apis) {
     BkaesFreeStub(api.Stub);
   }
-  return (status >= 0 && thread != nullptr) ? 0 : 1;
+  return (status >= 0 && thread != nullptr && observedDelay) ? 0 : 1;
 #endif
 }

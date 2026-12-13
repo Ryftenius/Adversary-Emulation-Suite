@@ -24,7 +24,7 @@ std::wstring BkaesSelfPath();
 std::wstring BkaesSelfDirectory();
 std::wstring BkaesTempPath(const wchar_t* fileName);
 bool BkaesWriteTextFile(const std::wstring& path, const char* text);
-bool BkaesLaunchSelfChild(PROCESS_INFORMATION* pi, DWORD creationFlags = CREATE_NO_WINDOW);
+bool BkaesLaunchSelfChild(PROCESS_INFORMATION *pi, DWORD creationFlags = CREATE_NO_WINDOW, bool alertable = false);
 int BkaesMaybeRunChildMode(int argc, wchar_t** argv);
 void BkaesCleanupProcess(PROCESS_INFORMATION* pi, bool terminate = true, DWORD waitMs = 2500);
 DWORD BkaesFindProcessIdByName(const wchar_t* imageName);
