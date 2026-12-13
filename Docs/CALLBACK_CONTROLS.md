@@ -12,4 +12,4 @@ These fixtures exercise observable behavior. Their own exit status is a fixture 
 | APC library load | Queue a loader APC and wait for the child module to become visible | Queuing is a staged action; a module observation is separate evidence |
 | Exception exit | Raise a noncontinuable exception with queued Windows Error Reporting | Record the target's actual exception exit without an interactive report window extending the capture |
 
-The original WNF and GUI source controls passed four positive/negative runs in the integrated Blackbird environment. That result does not validate this public branch's separately assembled baseline, every Windows build, or a general false-positive rate. Audit expectations and environment-specific run evidence are maintained in the private extended suite.
+Run each fixture with a positive and a negative sensor control. Report fixture exit status separately from the sensor observations; the fixture alone cannot establish detection accuracy or a false-positive rate.
